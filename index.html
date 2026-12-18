@@ -1,7 +1,6 @@
 <!DOCTYPE html>
 <html lang="id">
 <head>
-<base target="_top">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Lempar Tomat Nusantara</title>
@@ -92,9 +91,11 @@ dialog p{color:var(--dim);font-size:14px;margin-bottom:12px}
   <div id="list"></div>
 </dialog>
 
-<?!= include('assets') ?>
 <script>
-const PROV = <?!= JSON.stringify(PROVINSI) ?>;
+// Isi dengan URL Web App Apps Script (yang berakhiran /exec)
+const API = 'https://script.google.com/macros/s/AKfycbxXUmznHB_i0_NoPzyvFSAN-aVsf8_QvgXYwgsYFNjaXjN57JsV40fap_o--T7ob1de/exec';
+const PROV = ["Aceh", "Sumatera Utara", "Sumatera Barat", "Riau", "Kepulauan Riau", "Jambi", "Sumatera Selatan", "Kepulauan Bangka Belitung", "Bengkulu", "Lampung", "DKI Jakarta", "Banten", "Jawa Barat", "Jawa Tengah", "DI Yogyakarta", "Jawa Timur", "Bali", "Nusa Tenggara Barat", "Nusa Tenggara Timur", "Kalimantan Barat", "Kalimantan Tengah", "Kalimantan Selatan", "Kalimantan Timur", "Kalimantan Utara", "Sulawesi Utara", "Gorontalo", "Sulawesi Tengah", "Sulawesi Barat", "Sulawesi Selatan", "Sulawesi Tenggara", "Maluku", "Maluku Utara", "Papua Barat", "Papua Barat Daya", "Papua", "Papua Tengah", "Papua Pegunungan", "Papua Selatan"];
+window.ASSETS = { photo: 'assets/photo.webp', sprite: 'assets/sprite.webp', hit: 'assets/hit.mp3', meta: {"n": 35, "cols": 6, "w": 117, "h": 200, "cx": 62.065286065286074, "cy": 159.59266409266408} };
 (() => {
   const A = window.ASSETS, M = A.meta, FPS = 15, LIFE = M.n / FPS, FADE = 0.8, IMPACT = 1.15;
   const $ = s => document.querySelector(s);
@@ -137,15 +138,20 @@ const PROV = <?!= JSON.stringify(PROVINSI) ?>;
 
   /* ---------- sinkronisasi ke Google Sheet ---------- */
   function apply(r) { r.scores.forEach(x => scores[x.n] = x.s); dirty = true; $('#st').textContent = ''; }
+  function api(p) {
+    const u = new URL(API);
+    Object.keys(p).forEach(k => u.searchParams.set(k, p[k]));
+    u.searchParams.set('t', Date.now());
+    return fetch(u).then(r => r.json()).then(r => { if (!r.scores) throw new Error(r.error); return r; });
+  }
   function sync() {
-    if (inflight || typeof google === 'undefined') return;
+    if (inflight) return;
     if (document.hidden && !pending) return;
     const n = prov ? pending : 0;
     inflight = true;
-    google.script.run
-      .withSuccessHandler(r => { inflight = false; pending -= n; store.set('pend', pending); apply(r); })
-      .withFailureHandler(() => { inflight = false; $('#st').textContent = 'Koneksi bermasalah, mencoba lagi…'; })
-      .sync(cid, prov || '', n);
+    api({ action: 'sync', cid, prov: prov || '', n })
+      .then(r => { inflight = false; pending -= n; store.set('pend', pending); apply(r); })
+      .catch(() => { inflight = false; $('#st').textContent = 'Koneksi bermasalah, mencoba lagi…'; });
   }
   setInterval(sync, 4000);
   setInterval(() => { store.set('mine', mine); store.set('pend', pending); if (dirty) render(); }, 400);
@@ -161,7 +167,7 @@ const PROV = <?!= JSON.stringify(PROVINSI) ?>;
   q.addEventListener('input', fillList);
   list.addEventListener('click', e => {
     const b = e.target.closest('button'); if (!b) return;
-    if (prov && pending && typeof google !== 'undefined') google.script.run.sync(cid, prov, pending);
+    if (prov && pending) api({ action: 'sync', cid, prov, n: pending }).catch(() => {});
     if (prov !== b.textContent) pending = 0;
     prov = b.textContent; store.set('prov', prov); dlg.close(); dirty = true; sync();
   });
@@ -174,9 +180,7 @@ const PROV = <?!= JSON.stringify(PROVINSI) ?>;
     if (ac) { if (ac.state === 'suspended') ac.resume(); return; }
     try {
       ac = new (window.AudioContext || window.webkitAudioContext)();
-      const bin = atob(A.hit.split(',')[1]), u = new Uint8Array(bin.length);
-      for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i);
-      ac.decodeAudioData(u.buffer, b => buf = b, () => {});
+      fetch(A.hit).then(r => r.arrayBuffer()).then(b => ac.decodeAudioData(b, x => buf = x, () => {})).catch(() => {});
     } catch (e) { ac = null; }
   }
   function splat() {
