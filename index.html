@@ -1,37 +1,241 @@
 <!DOCTYPE html>
 <html lang="id">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>PopIndo Game</title>
-    <link rel="stylesheet" href="style.css">
+<base target="_top">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Lempar Tomat Nusantara</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@500;700&family=Lilita+One&display=swap" rel="stylesheet">
+<style>
+:root{--leaf:#0E3B2C;--deep:#0A2C21;--tomato:#E8382B;--sun:#FFC93C;--mist:#E6F0E8;--dim:#9DBBA8;
+  --display:"Lilita One","Arial Rounded MT Bold",system-ui,sans-serif;--body:Figtree,system-ui,-apple-system,"Segoe UI",sans-serif}
+*{box-sizing:border-box;margin:0}
+html,body{background:var(--leaf);color:var(--mist);font:500 16px/1.4 var(--body)}
+button{font:inherit;color:inherit;cursor:pointer}
+:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
+.app{display:grid;grid-template-columns:minmax(0,1fr) 360px;min-height:100dvh}
+.stage{position:relative;height:100dvh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;
+  touch-action:none;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent;overflow:hidden;cursor:crosshair;
+  padding:72px 16px 40px}
+.top{position:absolute;inset:0 0 auto 0;display:flex;justify-content:space-between;align-items:center;gap:8px;padding:14px 16px;z-index:2}
+.top h1{font:400 20px/1 var(--display);letter-spacing:.2px}
+.chip{background:var(--deep);border:2px solid #1d5a45;border-radius:999px;padding:8px 14px;font-weight:700;font-size:14px}
+.chip:hover{border-color:var(--sun)}
+.tools{display:flex;gap:8px}
+#photo{width:var(--ph);height:var(--ph);object-fit:cover;border-radius:38%;box-shadow:0 0 0 6px var(--tomato),0 18px 40px #0007;
+  pointer-events:none;-webkit-user-drag:none}
+.stage{--ph:min(66vw,40dvh,360px)}
+.score{text-align:center;pointer-events:none}
+.score small{display:block;color:var(--dim);font-weight:700;font-size:15px}
+.score b{display:block;font:400 clamp(48px,11vw,84px)/1 var(--display);color:var(--sun);font-variant-numeric:tabular-nums}
+.score span{font-size:14px;color:var(--dim)}
+.score span+span{margin-left:14px}
+#fx{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:1}
+.hint{position:absolute;bottom:14px;left:0;right:0;text-align:center;color:var(--dim);font-size:14px;pointer-events:none;transition:opacity .4s}
+.hint.off{opacity:0}
+#st{position:absolute;bottom:14px;right:16px;font-size:12px;color:var(--sun)}
+.board{background:var(--deep);height:100dvh;overflow:auto;padding:18px 14px 28px}
+.board h2{font:400 22px/1.1 var(--display);padding:0 6px 12px}
+#rows{list-style:none;padding:0;display:grid;gap:3px}
+#rows li{display:grid;grid-template-columns:30px 1fr auto;gap:8px;align-items:center;padding:8px 10px;border-radius:8px;font-size:15px;
+  background:linear-gradient(90deg,#e8382b3a var(--w),transparent var(--w))}
+#rows .rk{color:var(--dim);font-variant-numeric:tabular-nums;text-align:right}
+#rows b{font-variant-numeric:tabular-nums}
+#rows li:nth-child(-n+3) .rk{color:var(--sun);font-weight:700}
+#rows li.me{outline:2px solid var(--sun);background:linear-gradient(90deg,#e8382b66 var(--w),#e8382b1a var(--w));font-weight:700}
+dialog{margin:auto;width:min(92vw,420px);max-height:86dvh;border:0;border-radius:20px;background:var(--deep);color:var(--mist);padding:20px}
+dialog::backdrop{background:#000a}
+dialog h2{font:400 24px/1.1 var(--display);margin-bottom:4px}
+dialog p{color:var(--dim);font-size:14px;margin-bottom:12px}
+#q{width:100%;padding:11px 14px;border-radius:12px;border:2px solid #1d5a45;background:var(--leaf);color:var(--mist);font:inherit;margin-bottom:10px}
+#list{display:grid;gap:4px;max-height:52dvh;overflow:auto}
+#list button{text-align:left;background:transparent;border:0;border-radius:10px;padding:10px 12px;font-weight:700}
+#list button:hover,#list button:focus-visible{background:var(--tomato)}
+@media (max-width:820px){
+  .app{grid-template-columns:1fr}
+  .stage{height:66dvh;padding-top:64px}
+  .board{height:auto;overflow:visible}
+}
+</style>
 </head>
 <body>
-    <header>
-        <h1>PopIndo Game</h1>
-    </header>
-    <main>
-        <div id="province-selection">
-            <h2>Pilih Provinsi Anda</h2>
-            <select id="province-dropdown">
-                <option value="">Pilih Provinsi</option>
-                <!-- Opsi provinsi akan diisi melalui JavaScript -->
-            </select>
-            <button id="start-game">Mulai Game</button>
-        </div>
-        <div id="game-container" style="display: none;">
-            <div id="click-area">
-                <img src="image1.jpg" alt="PopIndo" id="pop-image">
-            </div>
-            <div id="score">Skor: <span id="score-value">0</span></div>
-        </div>
-        <div id="leaderboard">
-            <h2>Peringkat Provinsi</h2>
-            <ol id="top-provinces">
-                <!-- Peringkat akan diisi melalui JavaScript -->
-            </ol>
-        </div>
-    </main>
-    <script src="script.js"></script>
+<div class="app">
+  <main class="stage" id="stage" tabindex="0" role="button" aria-label="Lempar tomat. Tekan Spasi atau Enter, atau tap di mana saja.">
+    <div class="top">
+      <h1>Lempar Tomat Nusantara</h1>
+      <div class="tools">
+        <button class="chip" id="pbtn" type="button"></button>
+        <button class="chip" id="mbtn" type="button" aria-pressed="false"></button>
+      </div>
+    </div>
+    <img id="photo" alt="Sasaran lemparan tomat">
+    <div class="score" aria-live="off">
+      <small id="plabel"></small>
+      <b id="tot">0</b>
+      <span id="rank"></span><span id="mine"></span>
+    </div>
+    <canvas id="fx"></canvas>
+    <div class="hint" id="hint">Tap di mana saja untuk melempar tomat.</div>
+    <div id="st"></div>
+  </main>
+  <aside class="board">
+    <h2>Peringkat provinsi</h2>
+    <ol id="rows"></ol>
+  </aside>
+</div>
+
+<dialog id="dlg">
+  <h2>Kamu dari provinsi mana?</h2>
+  <p>Semua tap-mu menambah skor provinsi ini.</p>
+  <input id="q" type="search" placeholder="Cari provinsi" autocomplete="off" aria-label="Cari provinsi">
+  <div id="list"></div>
+</dialog>
+
+<?!= include('assets') ?>
+<script>
+const PROV = <?!= JSON.stringify(PROVINSI) ?>;
+(() => {
+  const A = window.ASSETS, M = A.meta, FPS = 15, LIFE = M.n / FPS, FADE = 0.8, IMPACT = 1.15;
+  const $ = s => document.querySelector(s);
+  const fmt = n => n.toLocaleString('id-ID');
+  const store = {
+    get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
+    set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
+  };
+  const cid = store.get('cid') || (() => { const v = Math.random().toString(36).slice(2) + Date.now().toString(36); store.set('cid', v); return v; })();
+  let prov = store.get('prov'), mine = +store.get('mine') || 0, pending = +store.get('pend') || 0, muted = store.get('mute') === '1';
+  if (!PROV.includes(prov)) prov = null;
+  let scores = {}; PROV.forEach(p => scores[p] = 0);
+  let inflight = false, dirty = true;
+
+  const stage = $('#stage'), cv = $('#fx'), ctx = cv.getContext('2d'), photo = $('#photo');
+  photo.src = A.photo;
+  const sprite = new Image(); sprite.src = A.sprite;
+
+  /* ---------- tampilan ---------- */
+  const mine$ = () => (scores[prov] || 0) + pending;
+  function paintScore() {
+    $('#tot').textContent = fmt(prov ? mine$() : 0);
+    $('#mine').textContent = 'Tapmu ' + fmt(mine);
+  }
+  function render() {
+    dirty = false;
+    const rows = PROV.map(p => ({ p, s: scores[p] + (p === prov ? pending : 0) }))
+      .sort((a, b) => b.s - a.s || a.p.localeCompare(b.p, 'id'));
+    const max = Math.max(1, rows[0].s);
+    $('#rows').innerHTML = rows.map((r, i) =>
+      `<li class="${r.p === prov ? 'me' : ''}" style="--w:${(r.s / max * 100).toFixed(1)}%"><span class="rk">${i + 1}</span><span>${r.p}</span><b>${fmt(r.s)}</b></li>`).join('');
+    const rank = rows.findIndex(r => r.p === prov) + 1;
+    $('#rank').textContent = prov ? `Peringkat ${rank} dari ${PROV.length}` : '';
+    $('#plabel').textContent = prov ? 'Skor ' + prov : 'Pilih provinsi untuk mulai';
+    $('#pbtn').textContent = prov ? prov : 'Pilih provinsi';
+    $('#mbtn').textContent = muted ? 'Suara mati' : 'Suara nyala';
+    $('#mbtn').setAttribute('aria-pressed', String(!muted));
+    paintScore();
+  }
+
+  /* ---------- sinkronisasi ke Google Sheet ---------- */
+  function apply(r) { r.scores.forEach(x => scores[x.n] = x.s); dirty = true; $('#st').textContent = ''; }
+  function sync() {
+    if (inflight || typeof google === 'undefined') return;
+    if (document.hidden && !pending) return;
+    const n = prov ? pending : 0;
+    inflight = true;
+    google.script.run
+      .withSuccessHandler(r => { inflight = false; pending -= n; store.set('pend', pending); apply(r); })
+      .withFailureHandler(() => { inflight = false; $('#st').textContent = 'Koneksi bermasalah, mencoba lagi…'; })
+      .sync(cid, prov || '', n);
+  }
+  setInterval(sync, 4000);
+  setInterval(() => { store.set('mine', mine); store.set('pend', pending); if (dirty) render(); }, 400);
+  document.addEventListener('visibilitychange', () => { if (document.hidden) sync(); });
+
+  /* ---------- provinsi ---------- */
+  const dlg = $('#dlg'), list = $('#list'), q = $('#q');
+  function fillList() {
+    const t = q.value.trim().toLowerCase();
+    list.innerHTML = PROV.filter(p => p.toLowerCase().includes(t)).map(p => `<button type="button">${p}</button>`).join('');
+  }
+  function openPicker() { q.value = ''; fillList(); dlg.showModal(); }
+  q.addEventListener('input', fillList);
+  list.addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b) return;
+    if (prov && pending && typeof google !== 'undefined') google.script.run.sync(cid, prov, pending);
+    if (prov !== b.textContent) pending = 0;
+    prov = b.textContent; store.set('prov', prov); dlg.close(); dirty = true; sync();
+  });
+  $('#pbtn').addEventListener('click', openPicker);
+  dlg.addEventListener('cancel', e => { if (!prov) e.preventDefault(); });
+
+  /* ---------- suara ---------- */
+  let ac, buf, playing = 0;
+  function initAudio() {
+    if (ac) { if (ac.state === 'suspended') ac.resume(); return; }
+    try {
+      ac = new (window.AudioContext || window.webkitAudioContext)();
+      const bin = atob(A.hit.split(',')[1]), u = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i);
+      ac.decodeAudioData(u.buffer, b => buf = b, () => {});
+    } catch (e) { ac = null; }
+  }
+  function splat() {
+    if (muted || !ac || !buf || playing > 6) return;
+    const s = ac.createBufferSource(), g = ac.createGain();
+    s.buffer = buf; s.playbackRate.value = 0.94 + Math.random() * 0.14; g.gain.value = 0.8;
+    s.connect(g); g.connect(ac.destination);
+    playing++; s.onended = () => playing--;
+    s.start(ac.currentTime + IMPACT);
+  }
+  $('#mbtn').addEventListener('click', () => { muted = !muted; store.set('mute', muted ? '1' : '0'); initAudio(); dirty = true; });
+
+  /* ---------- animasi tomat (sprite di canvas) ---------- */
+  let W, H, D, base = 2;
+  function fit() {
+    D = Math.min(window.devicePixelRatio || 1, 2);
+    const r = stage.getBoundingClientRect(); W = r.width; H = r.height;
+    cv.width = W * D; cv.height = H * D;
+    base = photo.getBoundingClientRect().width / 150;
+  }
+  addEventListener('resize', fit); fit(); photo.addEventListener('load', fit);
+  const live = [];
+  function throwAt(x, y) {
+    if (live.length > 80) live.shift();
+    live.push({ x, y, t: performance.now(), k: 0.9 + Math.random() * 0.25 });
+  }
+  function frame(now) {
+    ctx.setTransform(D, 0, 0, D, 0, 0); ctx.clearRect(0, 0, W, H);
+    while (live.length && now - live[0].t >= LIFE * 1000) live.shift();
+    for (const o of live) {
+      const age = (now - o.t) / 1000, f = Math.min(M.n - 1, (age * FPS) | 0), s = base * o.k;
+      ctx.globalAlpha = age > LIFE - FADE ? Math.max(0, (LIFE - age) / FADE) : 1; // memudar sebelum hilang
+      ctx.drawImage(sprite, (f % M.cols) * M.w, ((f / M.cols) | 0) * M.h, M.w, M.h, o.x - M.cx * s, o.y - M.cy * s, M.w * s, M.h * s);
+    }
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+
+  /* ---------- input ---------- */
+  function hit(x, y) {
+    if (!prov) { openPicker(); return; }
+    initAudio(); throwAt(x, y); splat();
+    mine++; pending++; dirty = true; paintScore();
+    $('#hint').classList.add('off');
+  }
+  stage.addEventListener('pointerdown', e => {
+    if (e.target.closest('button,dialog')) return;
+    const r = cv.getBoundingClientRect(); hit(e.clientX - r.left, e.clientY - r.top);
+  });
+  stage.addEventListener('keydown', e => {
+    if (e.target !== stage || (e.key !== ' ' && e.key !== 'Enter')) return;
+    e.preventDefault();
+    const r = photo.getBoundingClientRect(), s = stage.getBoundingClientRect();
+    hit(r.left - s.left + r.width * (0.3 + Math.random() * 0.4), r.top - s.top + r.height * (0.3 + Math.random() * 0.4));
+  });
+
+  render(); sync();
+  if (!prov) openPicker();
+})();
+</script>
 </body>
 </html>
